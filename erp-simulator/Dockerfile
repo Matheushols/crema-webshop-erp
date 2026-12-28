@@ -1,3 +1,5 @@
+FROM swaggerapi/swagger-ui:v5.29.0 AS swagger
+
 FROM dunglas/frankenphp:1-php8.4 AS base
 RUN install-php-extensions pdo_sqlite bcmath opcache zip
 WORKDIR /app
@@ -13,6 +15,7 @@ CMD ["composer", "check"]
 FROM base AS app
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
 COPY . .
+COPY --from=swagger /usr/share/nginx/html/swagger-ui.css /usr/share/nginx/html/swagger-ui-bundle.js public/docs/
 RUN composer dump-autoload --optimize --no-dev \
     && chmod +x docker-entrypoint.sh bin/erp \
     && mkdir -p /data /config \

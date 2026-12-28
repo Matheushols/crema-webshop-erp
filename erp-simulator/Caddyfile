@@ -22,6 +22,17 @@
 		}
 	}
 
+	# Swagger UI. Its description, openapi.json, comes from the API itself.
+	redir /docs /docs/
+	@docs {
+		path /docs/*
+		not path /docs/openapi.json
+	}
+	handle @docs {
+		header X-Simulated-System crema-erp-simulator
+		file_server
+	}
+
 	handle {
 		rewrite * /api.php
 		php

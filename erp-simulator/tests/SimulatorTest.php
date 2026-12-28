@@ -268,3 +268,32 @@ it('runs the console actions under the same rules', function (): void {
 it('refuses console forms posted from another site', function (): void {
     expect($this->erp->console('POST', '/reset', ['confirm' => 'RESET'], site: 'cross-site')->getStatusCode())->toBe(403);
 });
+
+it('describes for Swagger exactly the entity sets it serves, without credentials', function (): void {
+    $response = $this->erp->request('GET', '/docs/openapi.json', auth: 'nobody:nothing');
+    $document = Erp::json($response);
+
+    expect($response->getStatusCode())->toBe(200);
+
+    foreach (Catalogue::services() as $service) {
+        foreach (Catalogue::entitySets($service) as $entity) {
+            $listed = $this->erp->request('GET', "{$service}/{$entity}?\$top=1");
+
+            expect($document['paths'])->toHaveKey("/{$service}/{$entity}")
+                ->and($listed->getStatusCode())->toBe(200)
+                ->and(array_keys($document['components']['schemas'][$entity]['properties']))
+                ->toContain(...array_keys(Catalogue::entity($entity)->fields));
+        }
+    }
+});
+
+it('gives Swagger examples that the API accepts', function (): void {
+    $paths = Erp::json($this->erp->request('GET', '/docs/openapi.json'))['paths'];
+    $example = static fn (string $path): array => $paths[$path]['post']['requestBody']['content']['application/json']['example'];
+    $post = fn (string $path, ?array $body = null): int => $this->erp->request('POST', $path, $body)->getStatusCode();
+
+    expect($post('API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader', $example('/API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader')))->toBe(201)
+        ->and($post('API_SALES_ORDER_SRV/A_SalesOrder', $example('/API_SALES_ORDER_SRV/A_SalesOrder')))->toBe(201)
+        ->and($post('API_OUTBOUND_DELIVERY_SRV/A_OutbDeliveryHeader', $example('/API_OUTBOUND_DELIVERY_SRV/A_OutbDeliveryHeader')))->toBe(201)
+        ->and($post("API_OUTBOUND_DELIVERY_SRV/PostGoodsIssue?DeliveryDocument='80000000'"))->toBe(200);
+});

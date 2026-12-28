@@ -29,6 +29,11 @@ final class Api
 
             return $response;
         });
+        $app->get('/docs/openapi.json', static function (ServerRequestInterface $request, ResponseInterface $response): ResponseInterface {
+            $response->getBody()->write(json_encode(OpenApi::document(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+
+            return $response->withHeader('Content-Type', 'application/json');
+        });
         $app->any('/sap/opu/odata/sap/{service}/{resource:.+}', new ServiceHandler(
             new EntityReader($kernel->db), $kernel->createSalesOrder, $kernel->rejectItem, $kernel->createDelivery,
             $kernel->postGoodsIssue, $kernel->postGoodsMovement, $kernel->reverse,
@@ -41,6 +46,11 @@ final class Api
             if ($request->getUri()->getPath() === '/health') {
                 $kernel->db->value('SELECT 1');
 
+                return self::mark($handler->handle($request));
+            }
+
+            // The description holds no data. Swagger UI reads it before anybody has signed in.
+            if ($request->getUri()->getPath() === '/docs/openapi.json') {
                 return self::mark($handler->handle($request));
             }
 
