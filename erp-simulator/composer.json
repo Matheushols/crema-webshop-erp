@@ -1,0 +1,43 @@
+{
+    "name": "crema/erp-simulator",
+    "type": "project",
+    "description": "A simulated ERP, designed based on SAP S/4HANA. Not a real ERP.",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "ext-bcmath": "*",
+        "ext-pdo_sqlite": "*",
+        "slim/psr7": "^1.8",
+        "slim/slim": "^4.16",
+        "twig/twig": "^3.20"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.33",
+        "pestphp/pest": "^4.0 || ^5.0",
+        "phpstan/phpstan": "^2.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Crema\\Erp\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Crema\\Erp\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "check": [
+            "pint --test",
+            "phpstan analyse --no-progress --memory-limit=512M",
+            "pest"
+        ]
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    }
+}
