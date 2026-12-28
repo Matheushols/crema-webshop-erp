@@ -8,7 +8,7 @@ Crema is a webshop for a fictional coffee roaster, connected to an ERP through a
 
 **Repository:** `crema-webshop-erp`
 
-**Status:** specification. No code yet. Company, people, prices and costs are fictional.
+**Status:** implemented and running locally. What the implementation changed or added is listed in [section 21](#21-what-the-implementation-changed). Company, people, prices and costs are fictional.
 
 ---
 
@@ -34,7 +34,8 @@ Crema is a webshop for a fictional coffee roaster, connected to an ERP through a
 18. [Conventions](#18-conventions)
 19. [Branches and validation](#19-branches-and-validation)
 20. [Implementation plan](#20-implementation-plan)
-21. [References](#21-references)
+21. [What the implementation changed](#21-what-the-implementation-changed)
+22. [References](#22-references)
 
 ---
 
@@ -539,20 +540,37 @@ it('exports an order once, however many times the payment event arrives', functi
 Boundaries are declared, not remembered:
 
 ```yaml
+# Boundaries are declared, not remembered. Modules use only each other's Contracts.
 deptrac:
-  paths: [./modules]
+  paths: [./app, ./modules]
+  analyser:
+    types: [class, class_superglobal, use, function_call]
   layers:
-    - { name: Catalog, collectors: [{ type: directory, value: modules/Catalog/.* }] }
-    - { name: Ordering, collectors: [{ type: directory, value: modules/Ordering/.* }] }
-    - { name: Payments, collectors: [{ type: directory, value: modules/Payments/.* }] }
-    - { name: ErpIntegration, collectors: [{ type: directory, value: modules/ErpIntegration/.* }] }
-    - { name: ControlDesk, collectors: [{ type: directory, value: modules/ControlDesk/.* }] }
+    - { name: Support, collectors: [{ type: directory, value: app/(Support|Auth)/.* }] }
+    - { name: App, collectors: [{ type: directory, value: app/(?!Support|Auth).* }] }
+    - { name: CatalogContracts, collectors: [{ type: directory, value: modules/Catalog/Contracts/.* }] }
+    - { name: Catalog, collectors: [{ type: directory, value: modules/Catalog/(?!Contracts/).* }] }
+    - { name: OrderingContracts, collectors: [{ type: directory, value: modules/Ordering/Contracts/.* }] }
+    - { name: Ordering, collectors: [{ type: directory, value: modules/Ordering/(?!Contracts/).* }] }
+    - { name: PaymentsContracts, collectors: [{ type: directory, value: modules/Payments/Contracts/.* }] }
+    - { name: Payments, collectors: [{ type: directory, value: modules/Payments/(?!Contracts/).* }] }
+    - { name: ErpIntegrationContracts, collectors: [{ type: directory, value: modules/ErpIntegration/Contracts/.* }] }
+    - { name: ErpIntegration, collectors: [{ type: directory, value: modules/ErpIntegration/(?!Contracts/).* }] }
+    - { name: ControlDeskContracts, collectors: [{ type: directory, value: modules/ControlDesk/Contracts/.* }] }
+    - { name: ControlDesk, collectors: [{ type: directory, value: modules/ControlDesk/(?!Contracts/).* }] }
   ruleset:
-    Catalog: []
-    Ordering: [Catalog]
-    Payments: [Ordering]
-    ErpIntegration: [Catalog, Ordering]
-    ControlDesk: [Ordering, ErpIntegration]
+    Support: []
+    App: [Support, CatalogContracts, OrderingContracts, PaymentsContracts, ErpIntegrationContracts, ControlDeskContracts]
+    CatalogContracts: [Support]
+    Catalog: [Support, CatalogContracts]
+    OrderingContracts: [Support]
+    Ordering: [Support, OrderingContracts, CatalogContracts]
+    PaymentsContracts: [Support]
+    Payments: [Support, PaymentsContracts, OrderingContracts]
+    ErpIntegrationContracts: [Support, OrderingContracts]
+    ErpIntegration: [Support, ErpIntegrationContracts, CatalogContracts, OrderingContracts]
+    ControlDeskContracts: [Support]
+    ControlDesk: [Support, ControlDeskContracts, OrderingContracts, ErpIntegrationContracts]
 ```
 
 Generated code is untrusted until it passes. The gate runs in a container with no network, no secrets and no access to the running shop. Changes to the gate itself, its tests or its configuration always need a human review, so that code cannot pass by weakening its own checks.
@@ -567,6 +585,9 @@ Every 15 minutes, the worker compares recent orders and stock with the ERP. The 
 |---|---|---|---|
 | `missing_in_erp` | Paid more than 30 minutes ago, no ERP order | High | Queue it again. Safe to automate, because sending searches first |
 | `duplicate_in_erp` | More than one active ERP order with the same reference | Critical | A person chooses which to keep. The others have their items rejected |
+| `refused_by_erp` | The ERP answered `400` to an order | High | Correct the cause, then queue it again |
+| `late_payment` | Paid after the reservation expired | High | Refund at the provider and record the reference |
+| `second_payment` | Another payment event for a paid order | High | Refund at the provider and record the reference |
 | `amount_mismatch` | Item totals differ | High | Investigate. Never adjusted automatically |
 | `status_drift` | The ERP is ahead of the shop | Low | Refresh the status. Automatic |
 | `stock_drift` | The shop's copy differs from the ERP after a refresh | Medium | Look for a movement that did not come from the shop |
@@ -589,7 +610,15 @@ An incident stores the evidence as it was found, the approver, the action and th
 | **Cost control** | A prompt version becomes more expensive | Visible before activation |
 | **Footprint** | The default environment is idle | Under 600 MB of memory |
 
-These are targets, to be measured during implementation.
+Measured on 27 December 2026, on one Windows 11 computer with Docker Desktop:
+
+| Attribute | Result |
+|---|---|
+| Footprint | 222 MiB at the highest of six samples in a minute (`scripts/measure-idle-memory.sh`) |
+| Performance | Product page: 95% under 45 ms over 60 requests to `127.0.0.1:8080`, one at a time |
+| Integrity, availability, detectability | Covered by T01, T03, T04 and T14 |
+
+On Windows, `localhost` added about 240 ms to every request in the same test. `127.0.0.1` did not.
 
 ---
 
@@ -635,6 +664,14 @@ These are targets, to be measured during implementation.
 
 **Why.** Nine correct answers do not make up for a duplicate order.
 
+### ADR-006: modules react to each other through contracts
+
+**Decision.** A module uses only the `Contracts` namespace of another module. When something happens that a later module cares about, the earlier one raises an event from its own contracts: `OrderPaid` makes ErpIntegration write the outbox row, and `ExportStopped` and `UnexpectedPayment` make the Control Desk open an incident.
+
+**Why.** Payments must not know that an ERP exists. If it wrote the outbox itself, it would depend on ErpIntegration, which already depends on Ordering.
+
+**Consequence.** The listeners run synchronously, inside the transaction of the payment. If one fails, the payment is not saved and the provider sends the event again. They must stay short and must never call another system.
+
 ---
 
 ## 12. Repository structure
@@ -653,12 +690,12 @@ crema-webshop-erp/
 │   │   └── ControlDesk/           prompts, evaluations, costs, reconciliation, incidents
 │   ├── prompts/                   one folder per prompt, one file per version
 │   ├── evaluations/               cases and recorded responses
-│   ├── tests/                     Unit, Feature, Contract, Invariants
+│   ├── tests/                     Unit, Feature, Contract, Invariants, Concurrency
 │   ├── deptrac.yaml
 │   ├── phpstan.neon
 │   └── Dockerfile
 ├── erp-simulator/                 separate service, with its own README
-├── scripts/                       live prompt evaluation, started from the host
+├── scripts/                       live evaluation, PostgreSQL tests, memory, licences
 └── docs/
     ├── adr/
     └── runbooks/
@@ -865,8 +902,12 @@ x-shop: &shop
     ERP_API_PASSWORD: ${ERP_API_PASSWORD}
     ERP_TIMEOUT_SECONDS: "5"
     PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET}
+    CONTROL_DESK_PASSWORD: ${CONTROL_DESK_PASSWORD}
     AI_PROVIDER: ${AI_PROVIDER}
     AI_MODEL: ${AI_MODEL}
+    AI_MONTHLY_BUDGET: ${AI_MONTHLY_BUDGET:-20.00}
+    AI_PRICE_INPUT: ${AI_PRICE_INPUT:-}
+    AI_PRICE_OUTPUT: ${AI_PRICE_OUTPUT:-}
     ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
 
 services:
@@ -893,6 +934,8 @@ services:
     <<: *shop
     command: ["php", "artisan", "migrate", "--seed", "--force"]
     restart: "no"
+    healthcheck:
+      disable: true
     depends_on:
       postgres: { condition: service_healthy }
     networks: [shop]
@@ -922,7 +965,8 @@ services:
     networks: [shop, integration]
 
   erp:
-    build: ./erp-simulator
+    build: { context: ./erp-simulator, target: app }
+    image: crema-erp
     environment:
       ERP_API_USER: ${ERP_API_USER}
       ERP_API_PASSWORD: ${ERP_API_PASSWORD}
@@ -951,6 +995,7 @@ services:
       target: gate
       additional_contexts:
         simulator: ./erp-simulator
+    image: crema-gate
     profiles: [gate]
     network_mode: none
     read_only: true
@@ -983,13 +1028,13 @@ networks:
 
 - The `shop` container is not on the `integration` network. It **cannot** reach the ERP, which enforces the rule that only the worker calls it.
 - The ERP cannot reach PostgreSQL.
-- `gate` has no network. Its image already contains the dependencies and the ERP simulator. It copies the source to `/tmp`, runs the tests with SQLite in memory, and starts the simulator inside the same container for the contract tests. Tests that need PostgreSQL locking (T02 and T07) run in CI, in a separate job.
+- `gate` has no network. Its image already contains the dependencies and the ERP simulator. It copies the source to `/tmp`, runs the tests with SQLite in memory, and starts the simulator inside the same container for the contract tests. Tests that need PostgreSQL locking (T02 and T07) run in CI, in a separate job, or locally with `sh scripts/test-postgres.sh`.
 
 ### 17.3 `shop/Dockerfile`
 
 ```dockerfile
 FROM dunglas/frankenphp:1-php8.4 AS base
-RUN install-php-extensions pdo_pgsql pdo_sqlite bcmath intl pcntl opcache
+RUN install-php-extensions pdo_pgsql pdo_sqlite bcmath intl pcntl opcache zip
 WORKDIR /app
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY composer.json composer.lock ./
@@ -997,17 +1042,24 @@ COPY composer.json composer.lock ./
 FROM base AS app
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
 COPY . .
-RUN composer dump-autoload --optimize && chown -R www-data:www-data storage bootstrap/cache
-ENV SERVER_NAME=:8080
+RUN composer dump-autoload --optimize --no-dev --no-scripts \
+    && php artisan package:discover \
+    && php artisan view:cache \
+    && mkdir -p /data /config \
+    && chown -R www-data:www-data storage bootstrap/cache /data /config
+ENV GOMEMLIMIT=96MiB
 USER www-data
 EXPOSE 8080
+CMD ["frankenphp", "run", "--config", "/app/docker/Caddyfile", "--adapter", "caddyfile"]
 
 FROM base AS gate
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 RUN composer install --no-scripts --no-autoloader --prefer-dist
 # The contract tests need the ERP simulator, and the gate has no network to reach it.
 COPY --from=simulator . /simulator
-RUN composer install --working-dir=/simulator --no-dev --prefer-dist
+RUN rm -rf /simulator/vendor && composer install --working-dir=/simulator --no-dev --prefer-dist
 COPY docker/gate.sh /usr/local/bin/gate
+RUN chmod +x /usr/local/bin/gate
 USER www-data
 ENTRYPOINT ["/usr/local/bin/gate"]
 ```
@@ -1026,10 +1078,18 @@ ERP_API_PASSWORD=change-me
 ERP_CONSOLE_USER=erp-admin
 ERP_CONSOLE_PASSWORD=change-me
 
+# Password of the four fictional Control Desk users: catalogue@, operations@, author@ and approver@crema.test
+CONTROL_DESK_PASSWORD=change-me
+
 # recorded (free, default), ollama (free, local) or anthropic (paid, your own key)
 AI_PROVIDER=recorded
 AI_MODEL=
 ANTHROPIC_API_KEY=
+# Dollars per month. Evaluations stop when it is used up
+AI_MONTHLY_BUDGET=20.00
+# Dollars per million tokens of AI_MODEL. Check the current prices of your provider
+AI_PRICE_INPUT=
+AI_PRICE_OUTPUT=
 # Pin a version before using the "ai" profile
 OLLAMA_VERSION=latest
 ```
@@ -1063,8 +1123,9 @@ docker compose run --rm --build gate
 | Address | What |
 |---|---|
 | `http://localhost:8080` | Storefront |
-| `http://localhost:8080/control` | Control Desk |
+| `http://localhost:8080/control` | Control Desk. Users `catalogue@`, `operations@`, `author@` and `approver@crema.test`, all with `CONTROL_DESK_PASSWORD` |
 | `http://localhost:8091` | ERP console |
+| `http://localhost:8090/docs/` | Swagger UI of the ERP API. Authorize with `ERP_API_USER` and `ERP_API_PASSWORD` |
 
 ---
 
@@ -1171,7 +1232,28 @@ The gate comes first, so that every later branch is validated the same way. The 
 
 ---
 
-## 21. References
+## 21. What the implementation changed
+
+| Subject | Difference | Why |
+|---|---|---|
+| Payment and outbox | Payments raises `OrderPaid`, and ErpIntegration writes the outbox row in the same transaction | See ADR-006. The handler in section 6.3 shows the idea, not the exact code |
+| Module boundaries | Modules may use only the `Contracts` of the modules they depend on | Stricter than allowing the whole module |
+| `reconcile:run` | Started by hand, it also includes orders touched in the last 5 minutes. `--skip-recent` leaves them out, as the scheduled run does | Otherwise step 4 of section 17.5 would find nothing |
+| After an outage | When the ERP answers again after 5 minutes or more, waiting orders are sent at once | With a wait of up to 60 minutes, the 10-minute target would be missed |
+| Incidents | Three more types: `refused_by_erp`, `late_payment`, `second_payment` | They need the same evidence, approval and audit trail |
+| Database | More tables than section 5.4: order number counter, ERP health, evaluation runs, incident audit trail | |
+| Docker images | `zip` was added to the PHP extensions, and Git to the gate image | Composer needs the first, applying a patch needs the second |
+| Delivery address | Separate fields, checked per country (Belgium, France, Germany, Luxembourg, Netherlands). Orders from before keep their free text | A parcel does not arrive at an incomplete address. The check covers the format, not whether the address exists |
+| Storefront design | Split tiles, a product page with its own band, a cart bar and original SVG illustrations | The first version was too plain. The layout follows the habits of large coffee brands. No logo, photo or text of theirs is used |
+| First order | The seeder starts the counter at 411 and the year at 2027 | To reproduce section 14 |
+| Recorded responses | Written by hand for section 14 | They are examples, not the output of a model |
+| Live providers | `ollama` and `anthropic` are implemented but were never run against a real model | No paid call was made. Try one version before relying on them |
+| Live build evaluations | The model sees only the prompt, with no access to the repository | Its patches often will not apply. Repository context is the next step |
+| Section 19 | The first version was written in one go, then divided into commits by subject, without the branches of section 20 | From here on, one task and one branch |
+
+---
+
+## 22. References
 
 - NEWMAN, Sam. *Building Microservices*, 2nd ed. O'Reilly, 2021.
 - EVANS, Eric. *Domain-Driven Design*. Addison-Wesley, 2003.
