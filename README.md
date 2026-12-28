@@ -12,6 +12,21 @@ Crema is a webshop for a fictional coffee roaster, connected to an ERP through a
 
 ---
 
+## Demo
+
+![A customer orders coffee, the ERP loses its answer, somebody enters the order twice, and the Control Desk repairs it](docs/demo/demo.gif)
+
+[Download it as a video](docs/demo/demo.mp4?raw=true) (MP4, 3 MB, 85 seconds) for sharper text. One order goes through the shop and the ERP while two things go wrong:
+
+1. **The ERP saves the order and loses its own answer.** The shop asks before it tries again, finds the order and creates no duplicate.
+2. **Somebody enters the same order into the ERP again.** The comparison between the two systems finds it, a person approves the repair, and the duplicate is cancelled.
+
+Then the order ships, and the customer sees it completed. The last scene shows a prompt version that passed 9 of 10 cases and was still rejected, because it failed a critical one.
+
+This is the real application, recorded in a browser. Only the waiting times were cut. The company, the ERP, the payments and the AI answers are simulated.
+
+---
+
 ## Contents
 
 1. [The problem](#1-the-problem)
