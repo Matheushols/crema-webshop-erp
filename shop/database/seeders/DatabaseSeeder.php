@@ -6,13 +6,14 @@ namespace Database\Seeders;
 
 use App\Auth\Role;
 use App\Auth\User;
+use Crema\ControlDesk\Prompts\PromptLibrary;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /** Runs on every start, so it only adds what is missing. */
 final class DatabaseSeeder extends Seeder
 {
-    public function run(): void
+    public function run(PromptLibrary $prompts): void
     {
         DB::table('products')->insertOrIgnore([
             [
@@ -31,6 +32,7 @@ final class DatabaseSeeder extends Seeder
         DB::table('order_numbers')->insertOrIgnore(['id' => 1, 'last_number' => 411]);
 
         $this->controlDeskUsers();
+        $prompts->import();
     }
 
     /** One fictional person per role. Without CONTROL_DESK_PASSWORD nobody can sign in. */
