@@ -1,0 +1,8 @@
+{
+    "kind": "build",
+    "title": "Implement a change in the payment flow",
+    "pass_score": 0.9,
+    "variables": ["task", "module", "rules"],
+    "data_variables": [],
+    "in_use_before_registry": 3
+}

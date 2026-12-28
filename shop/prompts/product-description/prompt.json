@@ -1,0 +1,7 @@
+{
+    "kind": "runtime",
+    "title": "Write a product description from facts",
+    "pass_score": 0.75,
+    "variables": ["product", "facts"],
+    "data_variables": ["facts"]
+}
