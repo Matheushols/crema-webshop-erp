@@ -1,0 +1,2 @@
+@props(['x', 'y', 'turn' => 0, 'size' => 1])
+<g transform="translate({{ $x }} {{ $y }}) rotate({{ $turn }}) scale({{ $size }})"><ellipse cx="3" cy="5" rx="17" ry="25" fill="#000" fill-opacity=".22"/><ellipse rx="17" ry="25" fill="#5a3420"/><path d="M-11-14C-14 2-10 14-4 21" fill="none" stroke="#8a583a" stroke-width="4" stroke-linecap="round"/><path d="M2-24C-9-10 11 6-1 24" fill="none" stroke="#2b160c" stroke-width="3.5"/></g>
