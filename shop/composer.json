@@ -1,0 +1,58 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "crema/shop",
+    "type": "project",
+    "description": "Crema webshop and Control Desk.",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "ext-bcmath": "*",
+        "ext-pdo": "*",
+        "anthropic-ai/sdk": "^1.25",
+        "guzzlehttp/guzzle": "^7.9",
+        "laravel/framework": "^13.17"
+    },
+    "require-dev": {
+        "deptrac/deptrac": "^4.7",
+        "larastan/larastan": "^3.16",
+        "laravel/pint": "^1.33",
+        "mockery/mockery": "^1.6",
+        "nunomaduro/collision": "^8.6",
+        "pestphp/pest": "^4.0 || ^5.0",
+        "pestphp/pest-plugin-laravel": "^4.0 || ^5.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "Crema\\": "modules/",
+            "Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi"
+        ],
+        "gate": [
+            "Composer\\Config::disableProcessTimeout",
+            "sh docker/checks.sh"
+        ],
+        "fix": "pint"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
