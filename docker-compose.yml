@@ -1,0 +1,148 @@
+name: crema
+
+x-shop: &shop
+  build: { context: ./shop, target: app }
+  image: crema-shop
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    migrate: { condition: service_completed_successfully }
+  environment: &shop-env
+    APP_ENV: local
+    APP_KEY: ${APP_KEY}
+    APP_URL: http://localhost:8080
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_DATABASE: crema
+    DB_USERNAME: ${DB_USERNAME}
+    DB_PASSWORD: ${DB_PASSWORD}
+    QUEUE_CONNECTION: database
+    CACHE_STORE: database
+    SESSION_DRIVER: database
+    ERP_BASE_URL: http://erp:8080/sap/opu/odata/sap
+    ERP_API_USER: ${ERP_API_USER}
+    ERP_API_PASSWORD: ${ERP_API_PASSWORD}
+    ERP_TIMEOUT_SECONDS: "5"
+    PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET}
+    CONTROL_DESK_PASSWORD: ${CONTROL_DESK_PASSWORD}
+    AI_PROVIDER: ${AI_PROVIDER}
+    AI_MODEL: ${AI_MODEL}
+    AI_MONTHLY_BUDGET: ${AI_MONTHLY_BUDGET:-20.00}
+    AI_PRICE_INPUT: ${AI_PRICE_INPUT:-}
+    AI_PRICE_OUTPUT: ${AI_PRICE_OUTPUT:-}
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=30"]
+    environment:
+      POSTGRES_DB: crema
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d crema"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits: { memory: 128m }
+    networks: [shop]
+
+  migrate:
+    <<: *shop
+    command: ["php", "artisan", "migrate", "--seed", "--force"]
+    restart: "no"
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [shop]
+
+  shop:
+    <<: *shop
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/up"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    deploy:
+      resources:
+        limits: { memory: 192m }
+    networks: [shop]
+
+  worker:
+    <<: *shop
+    command: ["/app/docker/worker.sh"]
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits: { memory: 160m }
+    networks: [shop, integration]
+
+  erp:
+    build: { context: ./erp-simulator, target: app }
+    image: crema-erp
+    environment:
+      ERP_API_USER: ${ERP_API_USER}
+      ERP_API_PASSWORD: ${ERP_API_PASSWORD}
+      ERP_CONSOLE_USER: ${ERP_CONSOLE_USER}
+      ERP_CONSOLE_PASSWORD: ${ERP_CONSOLE_PASSWORD}
+      ERP_DATABASE: /data/erp.sqlite
+    volumes:
+      - erp-data:/data
+    ports:
+      - "127.0.0.1:8090:8080"
+      - "127.0.0.1:8091:8081"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: { memory: 96m }
+    networks: [integration]
+
+  gate:
+    build:
+      context: ./shop
+      target: gate
+      additional_contexts:
+        simulator: ./erp-simulator
+    image: crema-gate
+    profiles: [gate]
+    network_mode: none
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - ./shop:/source:ro
+    deploy:
+      resources:
+        limits: { memory: 1g }
+
+  ollama:
+    image: ollama/ollama:${OLLAMA_VERSION}
+    profiles: [ai]
+    volumes:
+      - ollama-models:/root/.ollama
+    deploy:
+      resources:
+        limits: { memory: 6g }
+    networks: [integration]
+
+volumes:
+  postgres-data:
+  erp-data:
+  ollama-models:
+
+networks:
+  shop:
+  integration:
