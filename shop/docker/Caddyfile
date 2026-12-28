@@ -1,0 +1,20 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+	frankenphp {
+		num_threads 4
+	}
+	servers {
+		protocols h1
+	}
+}
+
+:8080 {
+	root * /app/public
+	header -Server
+	encode zstd gzip
+	@assets path *.css *.js *.svg
+	header @assets Cache-Control "public, max-age=300"
+	php_server
+}
