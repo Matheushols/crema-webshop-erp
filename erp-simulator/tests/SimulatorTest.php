@@ -180,6 +180,27 @@ it('E10 leaves a rejected item out of the delivery', function (): void {
         )->getStatusCode())->toBe(400);
 });
 
+it('E11 marks every response as simulated', function (): void {
+    $responses = [
+        $this->erp->request('GET', 'API_PRODUCT_SRV/A_Product'),
+        $this->erp->request('GET', 'API_PRODUCT_SRV/A_Nothing'),
+        $this->erp->request('GET', 'API_PRODUCT_SRV/A_Product', auth: 'x:y'),
+        $this->erp->request('POST', '$batch/$batch'),
+        $this->erp->console('GET', '/'),
+        $this->erp->console('GET', '/', auth: 'x:y'),
+    ];
+
+    expect(array_map(fn ($response) => $response->getStatusCode(), $responses))->toBe([200, 404, 401, 501, 200, 401]);
+    foreach ($responses as $response) {
+        expect($response->getHeaderLine('X-Simulated-System'))->toBe('crema-erp-simulator');
+    }
+});
+
+it('E12 keeps the API user and the console user apart', function (): void {
+    expect($this->erp->console('GET', '/', auth: 'SHOP_API:api-secret')->getStatusCode())->toBe(401)
+        ->and($this->erp->request('GET', 'API_PRODUCT_SRV/A_Product', auth: 'erp-admin:console-secret')->getStatusCode())->toBe(401);
+});
+
 it('injects the other failure modes', function (): void {
     $order = fn () => $this->erp->request('POST', 'API_SALES_ORDER_SRV/A_SalesOrder', Erp::order())->getStatusCode();
     $move = fn () => $this->erp->request('POST', 'API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader', [
@@ -215,4 +236,35 @@ it('keeps credentials out of the API log', function (): void {
     $log = implode(' ', $this->erp->kernel->db->first('SELECT * FROM api_log'));
 
     expect($log)->toContain('***')->not->toContain('api-secret')->not->toContain(base64_encode('SHOP_API:api-secret'));
+});
+
+it('shows every console page with the simulation banner', function (string $path): void {
+    $this->erp->kernel->roast->handle('GRN-BRA-01', 'ESP-HOUSE-250', '60');
+    $this->erp->kernel->postGoodsIssue->handle($this->erp->kernel->createDelivery->handle($this->erp->createOrder()));
+    $this->erp->kernel->failures->set(FailureMode::Slow, 'API_PRODUCT_SRV');
+    $page = $this->erp->console('GET', $path);
+
+    expect($page->getStatusCode())->toBe(200)->and((string) $page->getBody())->toContain('SIMULATED ERP');
+})->with(['/', '/stock', '/roasting', '/orders', '/documents', '/log', '/failures', '/reset']);
+
+it('runs the console actions under the same rules', function (): void {
+    $go = fn (string $path, array $form): string => urldecode($this->erp->console('POST', $path, $form)->getHeaderLine('Location'));
+
+    expect($go('/roasting', ['green' => 'GRN-BRA-01', 'finished' => 'ESP-HOUSE-250', 'kg' => '60', 'loss' => '15']))->toContain('204 bags')
+        ->and($go('/orders', ['reference' => 'PHONE-1', 'material' => 'ESP-HOUSE-250', 'quantity' => '2', 'price' => '9.50']))->toContain('50412')
+        ->and($go('/orders/rekey', ['order' => '50412']))->toContain('50413')
+        ->and($go('/orders/reject', ['order' => '50413', 'item' => '10']))->toContain('rejected')
+        ->and($go('/orders/deliver', ['order' => '50412']))->toContain('80000000')
+        ->and($go('/orders/issue', ['delivery' => '80000000']))->toContain('done=')
+        ->and($go('/stock/corrections', ['stock' => 'ESP-HOUSE-250|B270311A', 'type' => '702', 'quantity' => '500', 'text' => 'x']))->toContain('refused=')
+        ->and($go('/stock/materials', ['product' => 'NEW-1', 'type' => 'FERT', 'weight' => '0.5', 'description' => 'New']))->toContain('created')
+        ->and($go('/failures', ['mode' => 'slow', 'service' => '', 'count' => '', 'probability' => '5', 'minutes' => '1', 'delay' => '1']))->toContain('is on')
+        ->and($go('/failures/clear', []))->toContain('off')
+        ->and($go('/reset', ['confirm' => 'no']))->toContain('refused=')
+        ->and($go('/reset', ['confirm' => 'RESET']))->toContain('done=')
+        ->and($this->erp->kernel->db->value('SELECT COUNT(*) FROM sales_order'))->toBe('0');
+});
+
+it('refuses console forms posted from another site', function (): void {
+    expect($this->erp->console('POST', '/reset', ['confirm' => 'RESET'], site: 'cross-site')->getStatusCode())->toBe(403);
 });

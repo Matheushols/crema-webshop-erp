@@ -1,0 +1,3 @@
+<table><thead><tr><th>Time (UTC)</th><th>Request</th><th>Status</th><th class="n">ms</th></tr></thead><tbody>
+{% for call in calls %}<tr><td>{{ call.at }}</td><td>{% if details %}<details><summary>{{ call.method }} {{ call.path }}</summary><pre>{{ call.request ?: '(empty request)' }}</pre><pre>{{ call.response ?: '(empty response)' }}</pre></details>{% else %}{{ call.method }} {{ call.path }}{% endif %}</td><td>{{ call.status }}</td><td class="n">{{ call.duration_ms }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">No API calls yet.</td></tr>{% endfor %}</tbody></table>

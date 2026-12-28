@@ -1,0 +1,7 @@
+{% extends 'layout.twig' %}{% block title %}Dashboard{% endblock %}{% block body %}
+<section><dl class="kpi">
+<div><dt>Open sales orders</dt><dd>{{ open_orders }}</dd></div><div><dt>All sales orders</dt><dd>{{ orders }}</dd></div>
+<div><dt>Deliveries</dt><dd>{{ deliveries }}</dd></div><div><dt>Billed, net</dt><dd>€{{ billed }}</dd></div></dl></section>
+<section><h2>Stock</h2><table><tbody>{% for p in stock %}<tr><td>{{ p.product }}</td><td>{{ p.description }}</td><td class="n">{{ p.quantity }} {{ p.base_unit }}</td></tr>{% endfor %}</tbody></table></section>
+<section><h2>Last API calls</h2>{{ include('_calls.twig', {details: false}) }}</section>
+{% endblock %}

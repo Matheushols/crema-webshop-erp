@@ -1,0 +1,8 @@
+{% extends 'layout.twig' %}{% block title %}Failure modes{% endblock %}{% block body %}
+<section><form class="row" method="post" action="/failures">
+<label>What goes wrong<select name="mode">{% for m in modes %}<option value="{{ m.value }}">{{ m.value }}: {{ m.effect }}</option>{% endfor %}</select></label>
+<label>Service<select name="service"><option value="">All services</option>{% for s in services %}<option>{{ s }}</option>{% endfor %}</select></label>
+<label>Times (empty: no limit)<input name="count" inputmode="numeric"></label><label>Probability, %<input name="probability" value="100" required></label>
+<label>Minutes<input name="minutes" value="15" required></label><label>Delay for slow, ms<input name="delay" value="8000" required></label><button>Switch on</button></form></section>
+<section><form method="post" action="/failures/clear"><button class="quiet">Switch all off</button></form></section>
+{% endblock %}

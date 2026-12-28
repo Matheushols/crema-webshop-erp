@@ -1,0 +1,14 @@
+{% extends 'layout.twig' %}{% block title %}Sales orders{% endblock %}{% block body %}
+{% for o in orders %}<section><h2>{{ o.sales_order }} <span class="muted">for customer reference {{ o.purchase_order_by_customer }}</span></h2>
+<p>{{ {A: 'Not yet processed', B: 'Partially processed', C: 'Completely processed'}[o.overall_sd_process_status] }} ({{ o.overall_sd_process_status }}). Total €{{ o.total_net_amount }}, created {{ o.creation_date }}.</p>
+<table><tbody>{% for i in o.items %}<tr{% if i.rejection_reason %} class="off"{% endif %}><td>{{ i.sales_order_item }}</td><td>{{ i.material }}</td><td class="n">{{ i.requested_quantity }} {{ i.requested_quantity_unit }}</td><td class="n">€{{ i.net_price_amount }}</td><td>
+{% if not i.rejection_reason and o.deliveries is empty %}<form class="inline" method="post" action="/orders/reject"><input type="hidden" name="order" value="{{ o.sales_order }}"><input type="hidden" name="item" value="{{ i.sales_order_item }}"><button class="quiet">Reject item</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table>
+<p>{% for d in o.deliveries %}Delivery {{ d.delivery_document }}{% if d.goods_movement_status == 'C' %}, shipped. {% else %} <form class="inline" method="post" action="/orders/issue"><input type="hidden" name="delivery" value="{{ d.delivery_document }}"><button class="quiet">Post goods issue</button></form>{% endif %}{% endfor %}
+{% if o.deliveries is empty and o.overall_sd_process_status == 'A' %}<form class="inline" method="post" action="/orders/deliver"><input type="hidden" name="order" value="{{ o.sales_order }}"><button class="quiet">Create delivery</button></form>{% endif %}
+<form class="inline" method="post" action="/orders/rekey"><input type="hidden" name="order" value="{{ o.sales_order }}"><button class="quiet">Re-key this order</button></form></p></section>
+{% else %}<section class="muted">No sales orders yet. They arrive from the webshop, or you can key one in below.</section>{% endfor %}
+<section><h2>Key in an order by hand</h2><form class="row" method="post" action="/orders">
+<label>Customer reference<input name="reference" required maxlength="35"></label>
+<label>Material<select name="material">{% for p in for_sale %}<option>{{ p.product }}</option>{% endfor %}</select></label>
+<label>Quantity<input name="quantity" value="1" required></label><label>Net price, €<input name="price" value="9.50" required></label><button>Create order</button></form></section>
+{% endblock %}

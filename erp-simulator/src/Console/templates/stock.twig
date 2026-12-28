@@ -1,0 +1,16 @@
+{% extends 'layout.twig' %}{% block title %}Materials and stock{% endblock %}{% block body %}
+<section><h2>Materials</h2><table><thead><tr><th>Material</th><th>Type</th><th>Description</th><th class="n">Stock</th></tr></thead><tbody>
+{% for p in products %}<tr><td>{{ p.product }}</td><td>{{ p.product_type }}</td><td>{{ p.description }}</td><td class="n">{{ p.quantity }} {{ p.base_unit }}</td></tr>{% endfor %}</tbody></table></section>
+<section><h2>Stock by batch</h2><table><thead><tr><th>Material</th><th>Plant</th><th>Location</th><th>Batch</th><th class="n">Quantity</th></tr></thead><tbody>
+{% for s in batches %}<tr><td>{{ s.material }}</td><td>{{ s.plant }}</td><td>{{ s.storage_location }}</td><td>{{ s.batch }}</td><td class="n">{{ s.quantity }}</td></tr>{% endfor %}</tbody></table></section>
+<section><h2>Post a correction</h2><form class="row" method="post" action="/stock/corrections">
+<label>Batch<select name="stock">{% for s in batches %}<option value="{{ s.material }}|{{ s.batch }}">{{ s.material }}, {{ s.batch }}</option>{% endfor %}</select></label>
+<label>Movement<select name="type"><option value="701">701, gain</option><option value="702">702, loss</option></select></label>
+<label>Quantity<input name="quantity" inputmode="decimal" required></label><label>Reason<input name="text" maxlength="60" required></label>
+<button>Post correction</button></form></section>
+<section><h2>Create a material</h2><form class="row" method="post" action="/stock/materials">
+<label>Number<input name="product" required pattern="[A-Z0-9\-]{3,40}"></label>
+<label>Type<select name="type"><option value="FERT">FERT, finished</option><option value="ROH">ROH, raw</option></select></label>
+<label>Net weight, kg<input name="weight" value="0.25" inputmode="decimal" required></label><label>Description<input name="description" required></label>
+<button>Create material</button></form></section>
+{% endblock %}

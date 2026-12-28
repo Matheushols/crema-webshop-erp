@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · Simulated ERP</title>
+<style>
+:root{--ink:#16232e;--muted:#5a6b78;--line:#cfd9e0;--bg:#eef2f5;--panel:#fff;--accent:#0b5c8a;--bad:#a4262c;--good:#1d6b3f;--warn:#ffd75e}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+.sim{background:var(--warn);color:#3b2f00;font-weight:600;padding:.4rem 1.25rem}
+.shell{display:grid;grid-template-columns:200px 1fr;min-height:calc(100vh - 32px)}
+nav{background:var(--ink);padding:1rem 0}nav strong{display:block;color:#fff;padding:0 1.25rem 1rem}
+nav a{display:block;color:#c5d2dc;text-decoration:none;padding:.5rem 1.25rem;border-left:3px solid transparent}
+nav a:hover{color:#fff}nav a[aria-current]{color:#fff;border-color:var(--warn);background:#ffffff14}
+main{padding:1.5rem;min-width:0}h1{font-size:1.4rem;margin:0 0 1rem}h2{font-size:1rem;margin:0 0 .75rem}
+section{background:var(--panel);border:1px solid var(--line);padding:1rem;margin-bottom:1rem;overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.4rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);white-space:nowrap}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}.off{color:var(--muted);text-decoration:line-through}.muted{color:var(--muted)}
+form.row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end}form.inline{display:inline}
+label{display:grid;gap:.2rem;color:var(--muted);font-size:.85rem}
+input,select{font:inherit;color:var(--ink);padding:.4rem .5rem;border:1px solid #9fb0bc;background:#fff;min-width:7rem;max-width:100%}
+button{font:inherit;padding:.4rem .8rem;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.quiet{background:#fff;color:var(--accent);padding:.15rem .5rem}button.danger{background:var(--bad);border-color:var(--bad)}
+:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
+.msg{padding:.6rem 1rem;margin-bottom:1rem;border-left:4px solid var(--good);background:#e7f4ec}.msg.no{border-color:var(--bad);background:#fbeaea}
+.msg.on{border-color:#c98a00;background:#fff6d6}
+dl.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1rem;margin:0}dl.kpi dt{color:var(--muted)}dl.kpi dd{margin:0;font-size:1.5rem;font-weight:600}
+pre{margin:.25rem 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:var(--bg);padding:.5rem}
+@media(max-width:760px){.shell{grid-template-columns:1fr}nav{display:flex;flex-wrap:wrap;padding:.5rem}nav strong{display:none}nav a{padding:.4rem .6rem}main{padding:1rem}}
+</style>
+</head>
+<body>
+<div class="sim">SIMULATED ERP. No real ERP behind it, not an SAP product.</div>
+<div class="shell">
+<nav aria-label="Console"><strong>Crema ERP</strong>
+{% for name, item in {dashboard: ['/', 'Dashboard'], stock: ['/stock', 'Materials and stock'], roasting: ['/roasting', 'Roasting'], orders: ['/orders', 'Sales orders'], documents: ['/documents', 'Documents'], log: ['/log', 'API log'], failures: ['/failures', 'Failure modes'], reset: ['/reset', 'Reset']} %}
+<a href="{{ item[0] }}"{% if page == name %} aria-current="page"{% endif %}>{{ item[1] }}</a>
+{% endfor %}</nav>
+<main>
+<h1>{{ block('title') }}</h1>
+{% if done %}<p class="msg" role="status">{{ done }}</p>{% endif %}
+{% if refused %}<p class="msg no" role="alert">Refused: {{ refused }}</p>{% endif %}
+{% for mode in active_failures %}<p class="msg on">Failure mode <strong>{{ mode.mode }}</strong> is on for {{ mode.service ?: 'all services' }}{% if mode.remaining is not null %}, {{ mode.remaining }} left{% endif %}, until {{ mode.until }} UTC.</p>{% endfor %}
+{% block body %}{% endblock %}
+</main>
+</div>
+</body>
+</html>

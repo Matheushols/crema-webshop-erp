@@ -1,0 +1,10 @@
+{% extends 'layout.twig' %}{% block title %}Roasting{% endblock %}{% block body %}
+<section><form class="row" method="post" action="/roasting">
+<label>Green coffee<select name="green">{% for p in products|filter(p => p.product_type == 'ROH') %}<option value="{{ p.product }}">{{ p.description }} ({{ p.quantity }} kg)</option>{% endfor %}</select></label>
+<label>Finished product<select name="finished">{% for p in products|filter(p => p.product_type == 'FERT') %}<option value="{{ p.product }}">{{ p.description }}</option>{% endfor %}</select></label>
+<label>Kilograms<input name="kg" value="60" inputmode="decimal" required></label><label>Weight loss, %<input name="loss" value="15" inputmode="decimal" required></label>
+<button>Roast</button></form></section>
+<section><h2>Last roasts</h2><table><thead><tr><th>Date</th><th>Document</th><th>Movement</th><th>Material</th><th>Batch</th><th class="n">Quantity</th></tr></thead><tbody>
+{% for r in roasts %}<tr><td>{{ r.posting_date }}</td><td>{{ r.material_document }}</td><td>{{ r.goods_movement_type }}, {{ r.goods_movement_type|movement }}</td><td>{{ r.material }}</td><td>{{ r.batch }}</td><td class="n">{{ r.quantity }} {{ r.unit }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">Nothing roasted yet.</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}

@@ -1,0 +1,4 @@
+{% extends 'layout.twig' %}{% block title %}Reset{% endblock %}{% block body %}
+<section><p>Deletes every order, document, log entry and failure mode, and loads the seed data again. The webshop is not told: its orders will show up there as missing in the ERP.</p>
+<form class="row" method="post" action="/reset"><label>Type RESET to confirm<input name="confirm" required autocomplete="off"></label><button class="danger">Reset the ERP</button></form></section>
+{% endblock %}
