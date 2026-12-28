@@ -1,0 +1,36 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+	frankenphp {
+		num_threads 4
+	}
+	servers {
+		protocols h1
+	}
+}
+
+:{$ERP_API_PORT:8080} {
+	root * {$ERP_ROOT:/app}/public
+	header -Server
+
+	# Failure mode lost_response: the document is saved, and the answer never arrives.
+	intercept {
+		@drop header X-Crema-Drop-Connection 1
+		handle_response @drop {
+			abort
+		}
+	}
+
+	handle {
+		rewrite * /api.php
+		php
+	}
+}
+
+:{$ERP_CONSOLE_PORT:8081} {
+	root * {$ERP_ROOT:/app}/public
+	header -Server
+	rewrite * /console.php
+	php
+}
