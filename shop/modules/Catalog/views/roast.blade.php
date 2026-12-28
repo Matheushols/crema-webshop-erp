@@ -1,0 +1,1 @@
+<div class="roast"><span>{{ $look->roast }} roast</span><span class="roast-scale" role="img" aria-label="{{ $look->roastLevel }} of 5">@for ($bean = 1; $bean <= 5; $bean++)<i @class(['on' => $bean <= $look->roastLevel])></i>@endfor</span></div>
