@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Quality gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose run --rm --build gate
+
+  postgres:
+    name: Locking on PostgreSQL
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh scripts/test-postgres.sh
+
+  simulator:
+    name: ERP simulator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target test --tag crema-erp-test erp-simulator
+      - run: docker run --rm crema-erp-test
+
+  dependencies:
+    name: Vulnerabilities and licences
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [shop, erp-simulator]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.4", extensions: "bcmath, intl, zip, pdo_sqlite" }
+      - run: composer install --no-scripts --no-interaction
+        working-directory: ${{ matrix.service }}
+      - run: composer audit --locked
+        working-directory: ${{ matrix.service }}
+      - run: composer licenses --format=json | php ../scripts/check-licences.php
+        working-directory: ${{ matrix.service }}
+
+  gate-changes:
+    name: Changes to the gate need a review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # Checked with the rules of the target branch, so that a change cannot relax them for itself.
+      - name: List protected files
+        run: |
+          git diff "origin/$GITHUB_BASE_REF...HEAD" > /tmp/change.patch
+          git checkout --quiet "origin/$GITHUB_BASE_REF"
+          php -r '
+            require "shop/modules/ControlDesk/Prompts/PatchInspector.php";
+            $files = Crema\ControlDesk\Prompts\PatchInspector::needsReview(file_get_contents("/tmp/change.patch"));
+            foreach ($files as $file) { echo "::warning file={$file}::Changes the gate, its tests or its configuration. Needs a human review.\n"; }
+            echo count($files), " protected files changed\n";
+          '
