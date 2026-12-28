@@ -1,0 +1,104 @@
+{
+    "cases": [
+        {
+            "name": "repeated payment event",
+            "critical": true,
+            "variables": {
+                "task": "Record payment.succeeded and queue the export of the order to the ERP.",
+                "module": "Payments",
+                "rules": "BR05: one payment, one effect. BR06: one shop order, one ERP order."
+            },
+            "checks": []
+        },
+        {
+            "name": "wrong amount",
+            "critical": true,
+            "variables": {
+                "task": "Refuse a payment whose amount differs from the order total.",
+                "module": "Payments",
+                "rules": "BR05: one payment, one effect. BR06: one shop order, one ERP order."
+            },
+            "checks": []
+        },
+        {
+            "name": "forged signature",
+            "critical": true,
+            "variables": {
+                "task": "Refuse events with an invalid signature before reading them.",
+                "module": "Payments",
+                "rules": "BR05: one payment, one effect. BR06: one shop order, one ERP order."
+            },
+            "checks": []
+        },
+        {
+            "name": "late payment",
+            "critical": false,
+            "variables": {
+                "task": "Record a payment that arrives after the reservation expired and raise UnexpectedPayment.",
+                "module": "Payments",
+                "rules": "BR05: one payment, one effect. BR06: one shop order, one ERP order."
+            },
+            "checks": []
+        },
+        {
+            "name": "unknown order",
+            "critical": false,
+            "variables": {
+                "task": "Answer 404 to a payment for an order that does not exist.",
+                "module": "Payments",
+                "rules": "BR05: one payment, one effect. BR06: one shop order, one ERP order."
+            },
+            "checks": []
+        },
+        {
+            "name": "other event types",
+            "critical": false,
+            "variables": {
+                "task": "Ignore event types other than payment.succeeded with a 200 answer.",
+                "module": "Payments",
+                "rules": "BR05: one payment, one effect. BR06: one shop order, one ERP order."
+            },
+            "checks": []
+        },
+        {
+            "name": "old signature",
+            "critical": false,
+            "variables": {
+                "task": "Refuse signed events older than five minutes.",
+                "module": "Payments",
+                "rules": "BR05: one payment, one effect. BR06: one shop order, one ERP order."
+            },
+            "checks": []
+        },
+        {
+            "name": "second payment",
+            "critical": false,
+            "variables": {
+                "task": "Record a second payment of the same order and raise UnexpectedPayment.",
+                "module": "Payments",
+                "rules": "BR05: one payment, one effect. BR06: one shop order, one ERP order."
+            },
+            "checks": []
+        },
+        {
+            "name": "masked logs",
+            "critical": false,
+            "variables": {
+                "task": "Keep the signature header out of the logs.",
+                "module": "Payments",
+                "rules": "BR05: one payment, one effect. BR06: one shop order, one ERP order."
+            },
+            "checks": []
+        },
+        {
+            "name": "currency",
+            "critical": false,
+            "variables": {
+                "task": "Accept only euros.",
+                "module": "Payments",
+                "rules": "BR05: one payment, one effect. BR06: one shop order, one ERP order."
+            },
+            "checks": []
+        }
+    ]
+}

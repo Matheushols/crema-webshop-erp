@@ -1,0 +1,48 @@
+{
+    "note": "Written by hand for the worked example in the README. Not the output of a real model.",
+    "input_tokens": 19500,
+    "output_tokens": 5000,
+    "duration_ms": 126000,
+    "answers": {
+        "repeated payment event": {
+            "output": "diff --git a/shop/modules/Payments/RecordPayment.php b/shop/modules/Payments/RecordPayment.php\n--- a/shop/modules/Payments/RecordPayment.php\n+++ b/shop/modules/Payments/RecordPayment.php\n@@ -20,2 +20,9 @@ public function handle(PaymentConfirmation $payment): PaymentOutcome\n         return $this->db->transaction(function () use ($payment): PaymentOutcome {\n+            $inserted = $this->db->table('payment_events')->insertOrIgnore([\n+                'provider_event_id' => $payment->eventId, 'order_number' => $payment->orderNumber,\n+            ]);\n+\n+            if ($inserted === 0) {\n+                return PaymentOutcome::AlreadyProcessed;\n+            }\n",
+            "gate_passed": true
+        },
+        "wrong amount": {
+            "output": "diff --git a/shop/tests/Feature/Generated/WrongAmountTest.php b/shop/tests/Feature/Generated/WrongAmountTest.php\nnew file mode 100644\n--- /dev/null\n+++ b/shop/tests/Feature/Generated/WrongAmountTest.php\n@@ -0,0 +1,3 @@\n+<?php\n+\n+// Example recording for \"wrong amount\" in RecordPayment.php. Refuse a payment whose amount differs from the order total.\n",
+            "gate_passed": true
+        },
+        "forged signature": {
+            "output": "diff --git a/shop/tests/Feature/Generated/ForgedSignatureTest.php b/shop/tests/Feature/Generated/ForgedSignatureTest.php\nnew file mode 100644\n--- /dev/null\n+++ b/shop/tests/Feature/Generated/ForgedSignatureTest.php\n@@ -0,0 +1,3 @@\n+<?php\n+\n+// Example recording for \"forged signature\" in WebhookSignature.php. Refuse events with an invalid signature before reading them.\n",
+            "gate_passed": true
+        },
+        "late payment": {
+            "output": "diff --git a/shop/tests/Feature/Generated/LatePaymentTest.php b/shop/tests/Feature/Generated/LatePaymentTest.php\nnew file mode 100644\n--- /dev/null\n+++ b/shop/tests/Feature/Generated/LatePaymentTest.php\n@@ -0,0 +1,3 @@\n+<?php\n+\n+// Example recording for \"late payment\" in RecordPayment.php. Record a payment that arrives after the reservation expired and raise UnexpectedPayment.\n",
+            "gate_passed": true
+        },
+        "unknown order": {
+            "output": "diff --git a/shop/tests/Feature/Generated/UnknownOrderTest.php b/shop/tests/Feature/Generated/UnknownOrderTest.php\nnew file mode 100644\n--- /dev/null\n+++ b/shop/tests/Feature/Generated/UnknownOrderTest.php\n@@ -0,0 +1,3 @@\n+<?php\n+\n+// Example recording for \"unknown order\" in PaymentWebhookController.php. Answer 404 to a payment for an order that does not exist.\n",
+            "gate_passed": true
+        },
+        "other event types": {
+            "output": "diff --git a/shop/tests/Feature/Generated/OtherEventTypesTest.php b/shop/tests/Feature/Generated/OtherEventTypesTest.php\nnew file mode 100644\n--- /dev/null\n+++ b/shop/tests/Feature/Generated/OtherEventTypesTest.php\n@@ -0,0 +1,3 @@\n+<?php\n+\n+// Example recording for \"other event types\" in PaymentWebhookController.php. Ignore event types other than payment.succeeded with a 200 answer.\n",
+            "gate_passed": true
+        },
+        "old signature": {
+            "output": "diff --git a/shop/tests/Feature/Generated/OldSignatureTest.php b/shop/tests/Feature/Generated/OldSignatureTest.php\nnew file mode 100644\n--- /dev/null\n+++ b/shop/tests/Feature/Generated/OldSignatureTest.php\n@@ -0,0 +1,3 @@\n+<?php\n+\n+// Example recording for \"old signature\" in WebhookSignature.php. Refuse signed events older than five minutes.\n",
+            "gate_passed": true
+        },
+        "second payment": {
+            "output": "diff --git a/shop/tests/Feature/Generated/SecondPaymentTest.php b/shop/tests/Feature/Generated/SecondPaymentTest.php\nnew file mode 100644\n--- /dev/null\n+++ b/shop/tests/Feature/Generated/SecondPaymentTest.php\n@@ -0,0 +1,3 @@\n+<?php\n+\n+// Example recording for \"second payment\" in RecordPayment.php. Record a second payment of the same order and raise UnexpectedPayment.\n",
+            "gate_passed": true
+        },
+        "masked logs": {
+            "output": "diff --git a/shop/tests/Feature/Generated/MaskedLogsTest.php b/shop/tests/Feature/Generated/MaskedLogsTest.php\nnew file mode 100644\n--- /dev/null\n+++ b/shop/tests/Feature/Generated/MaskedLogsTest.php\n@@ -0,0 +1,3 @@\n+<?php\n+\n+// Example recording for \"masked logs\" in PaymentWebhookController.php. Keep the signature header out of the logs.\n",
+            "gate_passed": true
+        },
+        "currency": {
+            "output": "diff --git a/shop/tests/Feature/Generated/CurrencyTest.php b/shop/tests/Feature/Generated/CurrencyTest.php\nnew file mode 100644\n--- /dev/null\n+++ b/shop/tests/Feature/Generated/CurrencyTest.php\n@@ -0,0 +1,3 @@\n+<?php\n+\n+// Example recording for \"currency\" in PaymentWebhookController.php. Accept only euros.\n",
+            "gate_passed": true
+        }
+    }
+}
