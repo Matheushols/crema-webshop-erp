@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="vendor/autoload.php" colors="true" cacheDirectory="/tmp/crema-phpunit">
+    <testsuites>
+        <testsuite name="Unit"><directory>tests/Unit</directory></testsuite>
+        <testsuite name="Feature"><directory>tests/Feature</directory></testsuite>
+        <!-- These two need the ERP simulator over HTTP. docker/checks.sh starts it. -->
+        <testsuite name="Contract"><directory>tests/Contract</directory></testsuite>
+        <testsuite name="Invariants"><directory>tests/Invariants</directory></testsuite>
+        <!-- Needs PostgreSQL. See scripts/test-postgres.sh. -->
+        <testsuite name="Concurrency"><directory>tests/Concurrency</directory></testsuite>
+    </testsuites>
+    <source>
+        <include><directory>app</directory><directory>modules</directory></include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_KEY" value="base64:MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="LOG_CHANNEL" value="null"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="AI_PROVIDER" value="recorded"/>
+        <env name="AI_MONTHLY_BUDGET" value="20.00"/>
+        <env name="CONTROL_DESK_PASSWORD" value="test-password"/>
+        <env name="PAYMENT_WEBHOOK_SECRET" value="test-secret"/>
+        <env name="ERP_BASE_URL" value="http://127.0.0.1:18090/sap/opu/odata/sap"/>
+        <env name="ERP_API_USER" value="SHOP_API"/>
+        <env name="ERP_API_PASSWORD" value="test-api"/>
+        <env name="ERP_TIMEOUT_SECONDS" value="2"/>
+    </php>
+</phpunit>

@@ -1,0 +1,31 @@
+# Boundaries are declared, not remembered. Modules use only each other's Contracts.
+deptrac:
+  paths: [./app, ./modules]
+  analyser:
+    types: [class, class_superglobal, use, function_call]
+  layers:
+    - { name: Support, collectors: [{ type: directory, value: app/(Support|Auth)/.* }] }
+    - { name: App, collectors: [{ type: directory, value: app/(?!Support|Auth).* }] }
+    - { name: CatalogContracts, collectors: [{ type: directory, value: modules/Catalog/Contracts/.* }] }
+    - { name: Catalog, collectors: [{ type: directory, value: modules/Catalog/(?!Contracts/).* }] }
+    - { name: OrderingContracts, collectors: [{ type: directory, value: modules/Ordering/Contracts/.* }] }
+    - { name: Ordering, collectors: [{ type: directory, value: modules/Ordering/(?!Contracts/).* }] }
+    - { name: PaymentsContracts, collectors: [{ type: directory, value: modules/Payments/Contracts/.* }] }
+    - { name: Payments, collectors: [{ type: directory, value: modules/Payments/(?!Contracts/).* }] }
+    - { name: ErpIntegrationContracts, collectors: [{ type: directory, value: modules/ErpIntegration/Contracts/.* }] }
+    - { name: ErpIntegration, collectors: [{ type: directory, value: modules/ErpIntegration/(?!Contracts/).* }] }
+    - { name: ControlDeskContracts, collectors: [{ type: directory, value: modules/ControlDesk/Contracts/.* }] }
+    - { name: ControlDesk, collectors: [{ type: directory, value: modules/ControlDesk/(?!Contracts/).* }] }
+  ruleset:
+    Support: []
+    App: [Support, CatalogContracts, OrderingContracts, PaymentsContracts, ErpIntegrationContracts, ControlDeskContracts]
+    CatalogContracts: [Support]
+    Catalog: [Support, CatalogContracts]
+    OrderingContracts: [Support]
+    Ordering: [Support, OrderingContracts, CatalogContracts]
+    PaymentsContracts: [Support]
+    Payments: [Support, PaymentsContracts, OrderingContracts]
+    ErpIntegrationContracts: [Support, OrderingContracts]
+    ErpIntegration: [Support, ErpIntegrationContracts, CatalogContracts, OrderingContracts]
+    ControlDeskContracts: [Support]
+    ControlDesk: [Support, ControlDeskContracts, OrderingContracts, ErpIntegrationContracts]
