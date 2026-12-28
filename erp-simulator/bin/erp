@@ -1,0 +1,11 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Crema\Erp\Console\CommandLine;
+use Crema\Erp\Kernel;
+
+require dirname(__DIR__).'/vendor/autoload.php';
+
+exit((new CommandLine(Kernel::fromEnvironment()))->run(array_values(array_slice($_SERVER['argv'], 1))));
